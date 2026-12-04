@@ -71,7 +71,7 @@ var collections atomic.Int64
 
 // driverCollection returns an empty collection of the driver's for one test,
 // dropped when the test ends.
-func driverCollection(t *testing.T) *mongo.Collection {
+func driverCollection(t testing.TB) *mongo.Collection {
 	t.Helper()
 	name := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
 	coll := server.Database("genericmongo").Collection(fmt.Sprintf("%s_%d", name, collections.Add(1)))
