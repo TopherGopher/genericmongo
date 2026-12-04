@@ -28,9 +28,9 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        # The same Go as the build job in go.yml, because govulncheck also
-        # reports vulnerabilities in the standard library of the Go it runs
-        # with. Keep the two in step.
+        # Reads the same go.mod as the build job in go.yml, so both use the
+        # same Go. govulncheck also reports vulnerabilities in the standard
+        # library of the Go it runs with.
         go-version-file: go.mod
 
     # The version is pinned here because it is in no go.mod, so Dependabot

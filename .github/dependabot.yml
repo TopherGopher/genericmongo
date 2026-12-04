@@ -5,7 +5,8 @@ version: 2
 # when they are switched on in the repository's settings.
 updates:
   # Every go.mod in the repository, so a module added later is covered
-  # without editing this file.
+  # without editing this file. Indirect requirements are raised too, so
+  # security fixes reach the minimum versions.
   - package-ecosystem: "gomod"
     directories:
       - "/"

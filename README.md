@@ -8,9 +8,9 @@ that a read returns your own type and a write takes it.
 go get github.com/tophergopher/genericmongo
 ```
 
-It supports the two Go releases the Go team supports
-(go.dev/doc/devel/release), and each `go.mod` names the minimum in its `go`
-line. Releases stay below v1.0.0 for now, so the API may still change.
+It needs Go 1.26 or newer, and is tested with the two Go releases the Go
+team currently supports ([release policy](https://go.dev/doc/devel/release)).
+Releases stay below v1.0.0 for now, so the API may still change.
 
 ```go
 type User struct {

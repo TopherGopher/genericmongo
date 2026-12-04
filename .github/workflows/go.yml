@@ -57,10 +57,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The two Go releases the Go team supports. When Go releases 1.28,
-        # move this to ['1.27.x', '1.28.x'] and the go lines in both go.mod
-        # files to the latest 1.27 patch. A new patch of 1.26 moves only the
-        # go lines.
+        # The two Go releases the Go team supports. When Go 1.28 is released,
+        # drop 1.26.x, add 1.28.x, and raise both go.mod go lines to the
+        # latest 1.27 patch. A new 1.26 patch changes only the go lines.
         go: ['1.26.x', '1.27.x']
     steps:
     - name: Check out the code
