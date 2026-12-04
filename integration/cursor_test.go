@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -54,6 +55,22 @@ func TestAllReturnsEveryDocument(t *testing.T) {
 	require.NoError(t, err, "nothing to decode is no error")
 	assert.Empty(t, got, "no documents match")
 	assert.NotNil(t, got, "no documents is an empty slice, which JSON encodes as [] and not as null")
+}
+
+func TestAllPassesOnTheCallersContext(t *testing.T) {
+	t.Parallel()
+	users := usersWith(t, ada, bob)
+
+	// Two batches, because the driver asks the server for more only after the
+	// first batch, and a cursor with one batch ignores its context.
+	cur, err := users.Find(deadline(t), bson.M{}, options.Find().SetBatchSize(1))
+	require.NoError(t, err, "the find the test reads")
+	defer cur.Close(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = cur.All(ctx)
+	assert.ErrorIs(t, err, context.Canceled, "a caller's cancellation must stop All")
 }
 
 func TestAllFailureReturnsNoDocuments(t *testing.T) {
