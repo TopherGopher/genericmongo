@@ -4,12 +4,25 @@ version: 2
 # The wait does not apply to security updates, which Dependabot opens only
 # when they are switched on in the repository's settings.
 updates:
-  # Every go.mod in the repository, so a module added later is covered
-  # without editing this file.
+  # Each module is listed by hand: a new module must be added to one of the
+  # two entries below. The library modules, the root and /driverv2 once it
+  # exists, go in the first; the tests' module goes in the second.
+  #
+  # A library module raises only its direct requirements, because every
+  # requirement it names becomes a floor for the callers that import it.
   - package-ecosystem: "gomod"
     directories:
       - "/"
-      - "**/*"
+    allow:
+      - dependency-type: "direct"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+  # The tests' module is never imported, so it raises every requirement.
+  - package-ecosystem: "gomod"
+    directories:
+      - "/integration"
     schedule:
       interval: "weekly"
     cooldown:
