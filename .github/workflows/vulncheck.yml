@@ -1,0 +1,45 @@
+name: Vulnerability check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # A new advisory can appear without a push, so the check also runs weekly.
+  schedule:
+    - cron: '17 5 * * 1'
+
+# The token the job gets can read the repository and nothing more. The job
+# uses no secret and publishes nothing.
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out the code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # No later step pushes, so the token is not left in the git config.
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        # The same Go as the build job in go.yml, because govulncheck also
+        # reports vulnerabilities in the standard library of the Go it runs
+        # with. Keep the two in step.
+        go-version-file: integration/go.mod
+
+    # The version is pinned here because it is in no go.mod, so Dependabot
+    # does not move it. -test includes test files, which are all that
+    # integration/ holds. The command fails only for vulnerable code the
+    # module calls.
+    - name: Check the library
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -test ./...
+
+    - name: Check the tests
+      working-directory: ./integration
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -test ./...

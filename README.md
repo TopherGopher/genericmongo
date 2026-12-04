@@ -8,7 +8,7 @@ that a read returns your own type and a write takes it.
 go get github.com/tophergopher/genericmongo
 ```
 
-It needs Go 1.26 or newer. Releases stay below v1.0.0 for now, so the API may
+It needs Go 1.18 or newer. Releases stay below v1.0.0 for now, so the API may
 still change.
 
 ```go
