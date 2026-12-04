@@ -30,7 +30,7 @@ jobs:
         go-version-file: go.mod
 
     # gofmt works on files, not modules, so one run from the root checks
-    # both modules.
+    # every module.
     - name: Check formatting
       run: |
         unformatted=$(gofmt -l .)
@@ -41,6 +41,13 @@ jobs:
         fi
 
     - name: Vet and build the library
+      run: |
+        go vet ./...
+        go build ./...
+
+    # driverv2/ has its own go.mod too, so the root ./... skips it as well.
+    - name: Vet and build the driver v2 module
+      working-directory: ./driverv2
       run: |
         go vet ./...
         go build ./...
@@ -80,8 +87,12 @@ jobs:
     - name: Run the examples
       run: go test -v -race -shuffle=on ./...
 
-    # The tests start MongoDB in a Docker container; Docker comes with
-    # ubuntu-latest runners.
+    - name: Run the driver v2 examples
+      working-directory: ./driverv2
+      run: go test -v -race -shuffle=on ./...
+
+    # The tests, those for driverv2/ included, start MongoDB in a Docker
+    # container; Docker comes with ubuntu-latest runners.
     - name: Run the tests
       working-directory: ./integration
       run: go test -v -race -shuffle=on -timeout=15m ./...
