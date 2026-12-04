@@ -10,12 +10,18 @@ go get github.com/tophergopher/genericmongo
 
 For version 2 of the driver, `go.mongodb.org/mongo-driver/v2`, use the module
 in [`driverv2/`](driverv2/). It has the same methods, and its package is also
-named `genericmongo`, so call sites read the same. The driver's own types
-differ in version 2, such as its options and the bson package, and `Clone`
-returns no error:
+named `genericmongo`, so moving to it changes only the import. Its options and
+`bson` package are driver v2's, and its `Clone` returns no error because the
+driver's does not.
 
 ```sh
 go get github.com/tophergopher/genericmongo/driverv2
+```
+
+To use both in one file, import one of them under another name:
+
+```go
+genericmongov2 "github.com/tophergopher/genericmongo/driverv2"
 ```
 
 It needs Go 1.26 or newer, and is tested with the two Go releases the Go
@@ -93,7 +99,9 @@ package adds no query builder and no hooks.
 
 The package exports no interface. To test your own code without a server,
 declare an interface with the methods it calls. A `Collection[T]` has them,
-and so can a stand-in you write for the test:
+and so can a stand-in you write for the test. These snippets use driver v1;
+with driver v2 the option parameters are `options.Lister[...]`, as in
+[`driverv2/example_test.go`](driverv2/example_test.go).
 
 ```go
 type userFinder interface {

@@ -17,13 +17,9 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-// server is the one MongoDB every test in the package uses, and client is
-// connected to it. Each test keeps to collections of its own, so the tests run
-// in parallel.
-var (
-	server *mongotest.Instance
-	client *mongo.Client
-)
+// client is connected to the one MongoDB every test in the package uses. Each
+// test keeps to collections of its own, so the tests run in parallel.
+var client *mongo.Client
 
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
@@ -39,21 +35,26 @@ func run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "cannot start MongoDB: %v\n", err)
 		return 1
 	}
-	server = inst
-	c, err := mongo.Connect(options.Client().ApplyURI(inst.URI()))
+	code := runAgainst(ctx, m, inst.URI())
+	if err := inst.Stop(ctx); err != nil {
+		fmt.Fprintf(os.Stderr, "cannot remove MongoDB: %v\n", err)
+		return 1
+	}
+	return code
+}
+
+// runAgainst connects to the server at uri, runs the tests and disconnects.
+// It returns instead of exiting, so that run always removes the container.
+func runAgainst(ctx context.Context, m *testing.M, uri string) int {
+	c, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cannot connect to MongoDB: %v\n", err)
 		return 1
 	}
 	client = c
 	code := m.Run()
-	// The client goes before the server it is connected to.
 	if err := c.Disconnect(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "cannot disconnect from MongoDB: %v\n", err)
-		code = 1
-	}
-	if err := inst.Stop(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "cannot remove MongoDB: %v\n", err)
 		return 1
 	}
 	return code
