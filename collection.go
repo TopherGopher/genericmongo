@@ -9,7 +9,13 @@ import (
 
 // Collection wraps the driver's collection so that its methods take and
 // return T. T is whatever the collection holds: a struct, a pointer to one,
-// or bson.M.
+// or bson.M. Use a pointer type, such as Collection[*User], when T or one of
+// its fields has a MarshalBSON or MarshalBSONValue method with a pointer
+// receiver, or holds a value that must not be copied, such as a sync.Mutex.
+//
+// A nil document does not give [mongo.ErrNilDocument]: InsertOne, InsertMany,
+// ReplaceOne and FindOneAndReplace return a [mongo.MarshalError] for a nil
+// pointer, and store an empty document for a nil bson.M.
 //
 // The methods declared here take or return a T. Every other method of
 // [mongo.Collection], such as UpdateOne, DeleteOne, CountDocuments and
@@ -48,7 +54,9 @@ func (c *Collection[T]) FindOneAndDelete(ctx context.Context, filter any,
 // FindOneAndUpdate updates the first document that matches filter and returns
 // it as it was before the update. To get it as it is after, pass
 // SetReturnDocument(options.After). When there is no document to return, the
-// error is [mongo.ErrNoDocuments]. As with FindOneAndDelete, the write happens
+// error is [mongo.ErrNoDocuments]. An upsert that inserts a document has no
+// "before", so it returns that error unless SetReturnDocument(options.After)
+// is passed. As with FindOneAndDelete, the write happens
 // even when the document cannot then be decoded as T.
 func (c *Collection[T]) FindOneAndUpdate(ctx context.Context, filter, update any,
 	opts ...*options.FindOneAndUpdateOptions) (T, error) {
@@ -58,7 +66,9 @@ func (c *Collection[T]) FindOneAndUpdate(ctx context.Context, filter, update any
 // FindOneAndReplace replaces the first document that matches filter and
 // returns it as it was before. To get the replacement, pass
 // SetReturnDocument(options.After). When there is no document to return, the
-// error is [mongo.ErrNoDocuments]. As with FindOneAndDelete, the write happens
+// error is [mongo.ErrNoDocuments]. An upsert that inserts a document has no
+// "before", so it returns that error unless SetReturnDocument(options.After)
+// is passed. As with FindOneAndDelete, the write happens
 // even when the document cannot then be decoded as T.
 func (c *Collection[T]) FindOneAndReplace(ctx context.Context, filter any, replacement T,
 	opts ...*options.FindOneAndReplaceOptions) (T, error) {
@@ -100,6 +110,8 @@ func (c *Collection[T]) ReplaceOne(ctx context.Context, filter any, replacement 
 }
 
 // Clone returns a copy of the collection with opts applied, for the same T.
+// The copy loses the collection's BSON options, as the driver's Clone does. To
+// keep them, wrap db.Collection(name, opts) with [New].
 func (c *Collection[T]) Clone(opts ...*options.CollectionOptions) (*Collection[T], error) {
 	clone, err := c.Collection.Clone(opts...)
 	if err != nil {
