@@ -257,8 +257,9 @@ func TestCloneKeepsTheTypeAndTakesOptions(t *testing.T) {
 	ctx := deadline(t)
 	users := usersWith(t, ada)
 
-	// An unacknowledged write is refused the same way by a standalone server
-	// and by a replica set, so the option shows on either.
+	// The driver reports an unacknowledged write as an error whatever the
+	// server, so the option shows on a standalone server and a replica set.
+	// The write itself is still sent and stored.
 	unacknowledged := options.Collection().SetWriteConcern(writeconcern.Unacknowledged())
 	clone, err := users.Clone(unacknowledged)
 	require.NoError(t, err, "the clone the test uses")
