@@ -46,13 +46,13 @@ Work is planned in GitHub issues and nowhere else. There is no plan file.
 - **The driver and nothing else.** The root module depends on the standard
   library and on version 1 of MongoDB's Go driver,
   `go.mongodb.org/mongo-driver`. Code that needs any other dependency lives
-  in a module of its own, as the tests do.
+  in a module of its own, as the tests in `integration/` do.
 - **Driver v2 has a module of its own.** Version 2 of the driver,
   `go.mongodb.org/mongo-driver/v2`, is a different module. Its wrapper is the
   nested module `github.com/tophergopher/genericmongo/driverv2`, which
-  depends on it and the standard library only, and is versioned from v0 with
-  its own tags. That leaves `/v2` free for a breaking change to the root
-  module.
+  depends only on driver v2 and the standard library, and is versioned from
+  v0 with its own tags. That way a breaking change to the root module can
+  still be published as `github.com/tophergopher/genericmongo/v2`.
 - **Errors are the driver's.** An error from the driver is returned as it
   is, so a caller's `errors.Is(err, mongo.ErrNoDocuments)` still matches. An
   error the library adds is a package-level sentinel, or a typed value that

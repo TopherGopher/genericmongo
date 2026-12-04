@@ -8,24 +8,25 @@ that a read returns your own type and a write takes it.
 go get github.com/tophergopher/genericmongo
 ```
 
-For version 2 of the driver, `go.mongodb.org/mongo-driver/v2`, use the module
-in [`driverv2/`](driverv2/). It has the same methods, and its package is also
-named `genericmongo`, so moving to it changes only the import. Its options and
-`bson` package are driver v2's, and its `Clone` returns no error because the
-driver's does not.
+That module wraps version 1 of the driver. For version 2,
+`go.mongodb.org/mongo-driver/v2`, use the module in [`driverv2/`](driverv2/).
+Its methods and its package name, `genericmongo`, are the same, so moving to
+it changes only the import. It takes driver v2's `options` and `bson`
+packages, and its `Clone` returns no error, because driver v2's does not.
 
 ```sh
 go get github.com/tophergopher/genericmongo/driverv2
 ```
 
-To use both in one file, import one of them under another name:
+Both packages are named `genericmongo`. To use both in one file, give one of
+them another name:
 
 ```go
 genericmongov2 "github.com/tophergopher/genericmongo/driverv2"
 ```
 
-It needs Go 1.26 or newer, and is tested with the two Go releases the Go
-team currently supports ([release policy](https://go.dev/doc/devel/release)).
+Both modules need Go 1.26 or newer, and are tested with the two Go releases
+the Go team currently supports ([release policy](https://go.dev/doc/devel/release)).
 Releases stay below v1.0.0 for now, so the API may still change.
 
 ```go
@@ -99,8 +100,9 @@ package adds no query builder and no hooks.
 
 The package exports no interface. To test your own code without a server,
 declare an interface with the methods it calls. A `Collection[T]` has them,
-and so can a stand-in you write for the test. These snippets use driver v1;
-with driver v2 the option parameters are `options.Lister[...]`, as in
+and so can a stand-in you write for the test. These snippets use driver v1.
+With driver v2, a parameter such as `...*options.FindOneOptions` becomes
+`...options.Lister[options.FindOneOptions]`, as in
 [`driverv2/example_test.go`](driverv2/example_test.go).
 
 ```go
