@@ -26,12 +26,8 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        # Go is the release named by the toolchain line in integration/go.mod.
-        # The root go.mod has no toolchain line, so its go line is the
-        # library's floor, not the Go this repository is built with. The
-        # release changes only when a reviewed change edits that line, never
-        # by itself when a new patch comes out.
-        go-version-file: integration/go.mod
+        # Installs the Go named by the go line in go.mod.
+        go-version-file: go.mod
 
     # gofmt works on files, not modules, so one run from the root checks
     # both modules.
@@ -55,42 +51,16 @@ jobs:
       working-directory: ./integration
       run: go vet ./...
 
-  # Builds the library with the oldest Go its go line allows, so a newer
-  # language feature or standard library call cannot slip in. The version
-  # here and the go line in the root go.mod must change together.
-  floor:
-    name: Build with the oldest supported Go
-    runs-on: ubuntu-latest
-    steps:
-    - name: Check out the code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        # No later step pushes, so the token is not left in the git config.
-        persist-credentials: false
-
-    - name: Set up Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-      with:
-        # Must equal the go line in the root go.mod.
-        go-version: '1.18'
-
-    - name: Vet and build the library
-      run: |
-        go vet ./...
-        go build ./...
-
   test:
-    name: Test (Go ${{ matrix.go || 'pinned in go.mod' }})
+    name: Test (Go ${{ matrix.go }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # '' runs the Go that integration/go.mod pins. 1.26.x is the oldest release the
-        # Go team still supports, and both modules' go lines allow it.
-        # setup-go sets GOTOOLCHAIN=local, so the go command runs the Go it
-        # installed and never downloads a newer one. If a module comes to
-        # need a newer Go, the 1.26.x run fails before users on 1.26 do.
-        go: ['', '1.26.x']
+        # The two Go releases the Go team supports. When Go 1.28 is released,
+        # drop 1.26.x, add 1.28.x, and raise both go.mod go lines to the
+        # latest 1.27 patch. A new 1.26 patch changes only the go lines.
+        go: ['1.26.x', '1.27.x']
     steps:
     - name: Check out the code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,19 +71,17 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        # When go-version is set, it overrides go-version-file. Otherwise Go
-        # is the release named by the toolchain line in integration/go.mod.
         go-version: ${{ matrix.go }}
-        go-version-file: integration/go.mod
+        # Installs the newest patch of the release, not an older one cached
+        # on the runner, which could be older than the go lines.
+        check-latest: true
 
     # The root module's only tests are its examples.
     - name: Run the examples
       run: go test -v -race -shuffle=on ./...
 
     # The tests start MongoDB in a Docker container; Docker comes with
-    # ubuntu-latest runners. Each module is tested from its own go.mod, so
-    # the library is tested here with the versions integration/go.mod
-    # selects, not the minimums the root go.mod names.
+    # ubuntu-latest runners.
     - name: Run the tests
       working-directory: ./integration
       run: go test -v -race -shuffle=on -timeout=15m ./...
