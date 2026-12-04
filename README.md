@@ -8,6 +8,16 @@ that a read returns your own type and a write takes it.
 go get github.com/tophergopher/genericmongo
 ```
 
+For version 2 of the driver, `go.mongodb.org/mongo-driver/v2`, use the module
+in [`driverv2/`](driverv2/). It has the same methods, and its package is also
+named `genericmongo`, so call sites read the same. The driver's own types
+differ in version 2, such as its options and the bson package, and `Clone`
+returns no error:
+
+```sh
+go get github.com/tophergopher/genericmongo/driverv2
+```
+
 It needs Go 1.26 or newer, and is tested with the two Go releases the Go
 team currently supports ([release policy](https://go.dev/doc/devel/release)).
 Releases stay below v1.0.0 for now, so the API may still change.
@@ -122,12 +132,14 @@ func (f fakeUsers) Find(context.Context, interface{}, ...*options.FindOptions) (
 ## Tests
 
 The tests are in [`integration/`](integration/), a module of its own, so that
-the library depends on the driver and nothing else. They run against a real
+the library depends on the driver and nothing else. Those for the `driverv2/`
+module are in `integration/driverv2/`. They run against a real
 MongoDB that [dbtest](https://github.com/TopherGopher/dbtest) starts in
 Docker, and fail without a Docker daemon.
 
 ```sh
 go test -race ./...                      # the examples
+(cd driverv2 && go test -race ./...)     # the examples for driver v2
 (cd integration && go test -race ./...)  # the tests
 ```
 
