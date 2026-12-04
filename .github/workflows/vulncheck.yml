@@ -31,7 +31,7 @@ jobs:
         # The same Go as the build job in go.yml, because govulncheck also
         # reports vulnerabilities in the standard library of the Go it runs
         # with. Keep the two in step.
-        go-version-file: integration/go.mod
+        go-version-file: go.mod
 
     # The version is pinned here because it is in no go.mod, so Dependabot
     # does not move it. -test includes test files, which are all that
