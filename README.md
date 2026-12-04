@@ -92,6 +92,32 @@ type userFinder interface {
 
 `Example_testDouble` in [`example_test.go`](example_test.go) shows one in use.
 
+A test can replace the collection with a fake: a type you write that has the
+methods your code calls and returns documents held in memory. For code that
+calls `Find`, the fake builds a driver cursor with
+`mongo.NewCursorFromDocuments` and wraps it with `genericmongo.NewCursor`:
+
+```go
+type userLister interface {
+    Find(ctx context.Context, filter interface{}, opts ...*options.FindOptions) (*genericmongo.Cursor[User], error)
+}
+
+// fakeUsers returns all its users for any filter.
+type fakeUsers []User
+
+func (f fakeUsers) Find(context.Context, interface{}, ...*options.FindOptions) (*genericmongo.Cursor[User], error) {
+    docs := make([]interface{}, len(f))
+    for i, u := range f {
+        docs[i] = u
+    }
+    cur, err := mongo.NewCursorFromDocuments(docs, nil, nil)
+    if err != nil {
+        return nil, err
+    }
+    return genericmongo.NewCursor[User](cur), nil
+}
+```
+
 ## Tests
 
 The tests are in [`integration/`](integration/), a module of its own, so that

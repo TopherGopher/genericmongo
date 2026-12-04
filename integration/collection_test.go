@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -256,21 +257,69 @@ func TestCloneKeepsTheTypeAndTakesOptions(t *testing.T) {
 	ctx := deadline(t)
 	users := usersWith(t, ada)
 
-	// A lone server refuses a write that asks for two servers to confirm it,
-	// so the option shows without a write being made.
-	twoServers := options.Collection().SetWriteConcern(&writeconcern.WriteConcern{W: 2})
-	clone, err := users.Clone(twoServers)
+	// The driver reports an unacknowledged write as an error whatever the
+	// server, so the option shows on a standalone server and a replica set.
+	// The write itself is still sent and stored.
+	unacknowledged := options.Collection().SetWriteConcern(writeconcern.Unacknowledged())
+	clone, err := users.Clone(unacknowledged)
 	require.NoError(t, err, "the clone the test uses")
 
 	got, err := clone.FindOne(ctx, bson.M{"_id": ada.ID})
 	require.NoError(t, err, "the clone reads the same collection")
 	assert.Equal(t, ada, got, "the clone's documents have the original's type")
 
-	var refused mongo.CommandError
 	_, err = clone.InsertOne(ctx, bob)
-	assert.ErrorAs(t, err, &refused, "the clone has the options it was given")
+	assert.ErrorIs(t, err, mongo.ErrUnacknowledgedWrite, "the clone has the options it was given")
 	_, err = users.InsertOne(ctx, cy)
 	assert.NoError(t, err, "the original keeps its own options")
+}
+
+func TestTypedMethodsPassOnTheCallersContext(t *testing.T) {
+	t.Parallel()
+	users := usersWith(t, ada, bob)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	anyone := bson.M{}
+
+	calls := map[string]func() error{
+		"FindOne": func() error {
+			_, err := users.FindOne(ctx, anyone)
+			return err
+		},
+		"FindOneAndDelete": func() error {
+			_, err := users.FindOneAndDelete(ctx, anyone)
+			return err
+		},
+		"FindOneAndUpdate": func() error {
+			_, err := users.FindOneAndUpdate(ctx, anyone, bson.M{"$set": bson.M{"age": 1}})
+			return err
+		},
+		"FindOneAndReplace": func() error {
+			_, err := users.FindOneAndReplace(ctx, anyone, cy)
+			return err
+		},
+		"Find": func() error {
+			_, err := users.Find(ctx, anyone)
+			return err
+		},
+		"InsertOne": func() error {
+			_, err := users.InsertOne(ctx, cy)
+			return err
+		},
+		"InsertMany": func() error {
+			_, err := users.InsertMany(ctx, []user{cy})
+			return err
+		},
+		"ReplaceOne": func() error {
+			_, err := users.ReplaceOne(ctx, anyone, cy)
+			return err
+		},
+	}
+	for name, call := range calls {
+		t.Run(name, func(t *testing.T) {
+			assert.ErrorIs(t, call(), context.Canceled, "a caller's cancellation must stop the call")
+		})
+	}
 }
 
 func TestDriverMethodsAreUnchanged(t *testing.T) {
