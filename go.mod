@@ -1,6 +1,6 @@
 module github.com/tophergopher/genericmongo
 
-go 1.26.11
+go 1.26.12
 
 require go.mongodb.org/mongo-driver v1.17.10
 
